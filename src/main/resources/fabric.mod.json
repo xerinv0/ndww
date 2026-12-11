@@ -1,0 +1,40 @@
+{
+	"schemaVersion": 1,
+	"id": "ndww",
+	"version": "${version}",
+	"name": "No drop while walking",
+	"description": "I will not let you drop your item while walking unless you press 3 times",
+	"authors": [
+		"Nehxurai"
+	],
+	"contact": {
+		"sources": "https://github.com/xerinv0/ndww"
+	},
+	"license": "CC0-1.0",
+	"icon": "assets/ndww/icon.png",
+	"environment": "client",
+	"entrypoints": {
+		"main": [
+			"me.nehxurai.NoDropWhileWalking"
+		],
+		"client": [
+			"me.nehxurai.client.NoDropWhileWalkingClient"
+		],
+		"modmenu": [
+			"me.nehxurai.client.ModMenuIntegration"
+		]
+	},
+	"mixins": [
+		"ndww.mixins.json",
+		{
+			"config": "ndww.client.mixins.json",
+			"environment": "client"
+		}
+	],
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~26.3",
+		"java": ">=25",
+		"fabric-api": "*"
+	}
+}

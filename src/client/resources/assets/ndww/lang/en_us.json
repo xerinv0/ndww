@@ -1,0 +1,11 @@
+{
+	"ndww.config.title": "No Drop While Walking",
+	"ndww.config.required_presses": "Presses required",
+	"ndww.config.reset_window": "Reset window",
+	"ndww.config.prevent_hold": "Prevent holding drop key",
+	"ndww.config.done": "Done",
+	"ndww.config.on": "ON",
+	"ndww.config.off": "OFF",
+	"key.ndww.open_config": "Open NDWW Config",
+	"key.category.ndww.config": "No Drop While Walking"
+}
