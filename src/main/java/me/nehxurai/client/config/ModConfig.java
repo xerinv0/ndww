@@ -8,6 +8,7 @@ import java.io.Reader;
 import java.io.Writer;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Arrays;
 import java.util.List;
 
 import me.nehxurai.NoDropWhileWalking;
@@ -19,7 +20,7 @@ public final class ModConfig {
     public static final int MAX_PRESSES = 10;
     public static final int MIN_WINDOW_MS = 100;
     public static final int MAX_WINDOW_MS = 5000;
-    public static final List<Integer> WINDOW_VALUES = List.of(250, 500, 750, 1000, 1250, 1500, 2000, 2500, 3000, 4000, 5000);
+    public static final List<Integer> WINDOW_VALUES = Arrays.asList(250, 500, 750, 1000, 1250, 1500, 2000, 2500, 3000, 4000, 5000);
 
     private static final ModConfig INSTANCE = new ModConfig();
 
@@ -44,7 +45,11 @@ public final class ModConfig {
             return;
         }
         try (Reader reader = Files.newBufferedReader(path)) {
+            //? if >=1.18 {
             JsonObject obj = JsonParser.parseReader(reader).getAsJsonObject();
+            //?} else {
+            /*JsonObject obj = new JsonParser().parse(reader).getAsJsonObject();
+            *///?}
             int presses = obj.has("requiredPresses")
                 ? clamp(obj.get("requiredPresses").getAsInt(), MIN_PRESSES, MAX_PRESSES)
                 : INSTANCE.requiredPresses;

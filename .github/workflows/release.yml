@@ -1,0 +1,100 @@
+# Build every Minecraft version and publish a GitHub release with all jars
+# whenever a tag is pushed.
+#
+# Before tagging, set `mod.version` in stonecutter.properties.toml to the
+# version being released, then tag it (with or without a leading "v"),
+# e.g. `git tag v1.0.0 && git push origin v1.0.0`.
+
+name: release
+
+on:
+  push:
+    tags:
+      - '*'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Build all versions and release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Validate tag matches mod.version
+        run: |
+          TAG="${GITHUB_REF_NAME#v}"
+          VERSION=$(python3 -c 'import tomllib; print(tomllib.load(open("stonecutter.properties.toml", "rb"))["mod"]["version"])')
+          if [[ -z "$VERSION" ]]; then
+            echo "::error::Could not read mod.version from stonecutter.properties.toml."
+            exit 1
+          fi
+          echo "Validating tag '$TAG' against mod.version '$VERSION'..."
+          if [[ "$TAG" != "$VERSION" ]]; then
+            echo "::error::Tag '$TAG' does not match mod.version '$VERSION' in stonecutter.properties.toml. Bump mod.version first, then re-tag."
+            exit 1
+          fi
+          echo "✓ Tag matches mod.version."
+
+      - name: Validate Gradle wrapper
+        uses: gradle/actions/wrapper-validation@v6
+
+      - name: Setup JDK
+        uses: actions/setup-java@v5
+        with:
+          java-version: '25'
+          distribution: 'microsoft'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: wrapper
+
+      - name: Make Gradle wrapper executable
+        run: chmod +x ./gradlew
+
+      # Unqualified task name: runs buildAndCollect in every version
+      # subproject, collecting each jar into build/libs/<mod.version>/.
+      # --continue so one broken version does not hide the others' results.
+      - name: Build all versions
+        run: ./gradlew buildAndCollect --continue --console=plain --stacktrace
+
+      - name: Capture build artifacts
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: ndww-jars
+          path: |
+            build/libs/**/*.jar
+            !build/libs/**/*-sources.jar
+          if-no-files-found: warn
+
+      - name: Create GitHub release with all version jars
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          mapfile -t jars < <(find build/libs -type f -name '*.jar' ! -name '*-sources.jar' | sort)
+          if [[ ${#jars[@]} -eq 0 ]]; then
+            echo "::error::No jars found under build/libs - nothing to release."
+            exit 1
+          fi
+          echo "Attaching ${#jars[@]} jar(s) to release '${GITHUB_REF_NAME}':"
+          printf '  %s\n' "${jars[@]}"
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" "${jars[@]}" --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" "${jars[@]}" --title "$GITHUB_REF_NAME" --generate-notes
+          fi
