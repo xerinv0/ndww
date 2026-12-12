@@ -6,6 +6,18 @@ pluginManagement {
         maven("https://maven.kikugie.dev/releases") { name = "KikuGie Releases" }
         maven("https://maven.kikugie.dev/snapshots") { name = "KikuGie Snapshots" }
     }
+    // Resolve the KikuGie plugins straight from their implementation modules
+    // instead of the plugin-marker artifacts (marker resolution failed on CI).
+    resolutionStrategy {
+        eachPlugin {
+            if (requested.id.id == "dev.kikugie.stonecutter") {
+                useModule("dev.kikugie:stonecutter:${requested.version}")
+            }
+            if (requested.id.id == "dev.kikugie.loom-back-compat") {
+                useModule("dev.kikugie:loom-back-compat:${requested.version}")
+            }
+        }
+    }
 }
 
 plugins {
